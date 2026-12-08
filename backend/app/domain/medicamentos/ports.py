@@ -1,0 +1,23 @@
+"""Puertos (interfaces) del dominio Medicamentos.
+
+La capa de infraestructura implementa estos puertos (Supabase o memoria).
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Protocol
+
+from .entities import Medicamento, Toma
+
+
+class MedicamentoRepository(Protocol):
+    def listar(self) -> list[Medicamento]: ...
+    def obtener(self, med_id: str) -> Medicamento | None: ...
+    def guardar(self, med: Medicamento) -> Medicamento: ...
+    def eliminar(self, med_id: str) -> None: ...
+
+
+class TomaRepository(Protocol):
+    def registrar(self, toma: Toma) -> Toma: ...
+    def eliminar(self, toma_id: str) -> None: ...
+    def listar_por_fecha(self, fecha: date) -> list[Toma]: ...

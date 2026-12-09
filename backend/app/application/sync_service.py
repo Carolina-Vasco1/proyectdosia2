@@ -21,8 +21,15 @@ class SyncService:
         for ev in eventos:
             tipo, datos = ev.get("tipo"), ev.get("datos", {})
             try:
-                if tipo in ("medicamento_guardado",):
-                    self.medicamentos.guardar(datos, med_id=datos.get("id"))
+                if tipo == "medicamento_guardado":
+                    try:
+                        self.medicamentos.guardar(datos, med_id=datos.get("id"))
+                    except ReglaDeNegocioError as e:
+                        if "compartimento" not in str(e).lower():
+                            raise
+                        # El teléfono eligió un compartimento que ya está ocupado en el servidor
+                        # (pasa si se registró sin internet): se le asigna otro libre.
+                        self.medicamentos.guardar({**datos, "compartimento": None}, med_id=datos.get("id"))
                 elif tipo == "medicamento_eliminado":
                     self.medicamentos.eliminar(datos["id"])
                 elif tipo == "toma_confirmada":

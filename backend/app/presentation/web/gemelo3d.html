@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>DOSIA · Gemelo digital 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primario:#0F6E6E; --acento:#F2A541; --fondo:#F4F7F6; --texto:#16263A; --sec:#4A5A6C;
+    --borde:#E3E9E7; --verde:#DDEFEC; --ambar-fondo:#FDF3E3; --ambar-texto:#8A5509;
+    --alerta:#D64545; --alerta-fondo:#FBE9E9; --alerta-texto:#7A1A1A;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--fondo); color:var(--texto);
+    font-family:'Atkinson Hyperlegible', system-ui, sans-serif; overflow:hidden; }
+  #escena { position:fixed; inset:0; }
+  h1 { font-family:'Nunito', sans-serif; font-weight:800; font-size:24px; margin:0; }
+  .panel { position:fixed; background:#fff; border:2px solid var(--borde); border-radius:20px;
+    box-shadow:0 6px 24px rgba(22,38,58,.08); }
+  #estado { top:16px; left:16px; padding:16px 18px; width:300px; }
+  .marca { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .chip { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px;
+    padding:6px 12px; border-radius:12px; margin-bottom:10px; }
+  .ok { background:var(--verde); color:var(--primario); }
+  .atencion { background:var(--ambar-fondo); color:var(--ambar-texto); }
+  .problema { background:var(--alerta-fondo); color:var(--alerta-texto); }
+  .fila { display:flex; justify-content:space-between; gap:10px; font-size:17px; padding:5px 0;
+    border-top:1px solid var(--borde); }
+  .fila b { font-weight:700; }
+  .barra { height:10px; background:var(--borde); border-radius:6px; overflow:hidden; margin-top:4px; }
+  .barra > div { height:100%; background:var(--primario); transition:width .5s; }
+  #controles { left:50%; bottom:16px; transform:translateX(-50%); padding:12px; display:flex; gap:10px;
+    flex-wrap:wrap; justify-content:center; max-width:calc(100vw - 32px); }
+  button { font-family:inherit; font-weight:700; font-size:17px; border-radius:14px; padding:12px 16px;
+    border:2px solid var(--primario); background:#fff; color:var(--primario); cursor:pointer; }
+  button.primario { background:var(--primario); color:#fff; }
+  button.ambar { border-color:var(--acento); color:var(--ambar-texto); background:var(--ambar-fondo); }
+  button:disabled { opacity:.45; cursor:default; }
+  #seleccion { top:16px; right:16px; padding:16px 18px; width:280px; display:none; }
+  #seleccion h2 { font-family:'Nunito',sans-serif; font-size:20px; margin:0 0 6px; }
+  #seleccion p { margin:4px 0; font-size:17px; color:var(--sec); }
+  .etiqueta { position:fixed; transform:translate(-50%,-100%); pointer-events:none; white-space:nowrap;
+    background:#fff; border:2px solid var(--borde); border-radius:12px; padding:4px 10px; font-size:14px;
+    font-weight:700; display:flex; gap:6px; align-items:center; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .etiqueta .n { background:var(--primario); color:#fff; border-radius:50%; width:22px; height:22px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
+  .etiqueta.vacio { color:var(--sec); font-weight:400; }
+  .etiqueta.vacio .n { background:var(--borde); color:var(--sec); }
+  .etiqueta.pocas { border-color:var(--acento); }
+  #aviso { position:fixed; top:16px; left:50%; transform:translateX(-50%); display:none; font-weight:700;
+    padding:12px 18px; border-radius:16px; border:2px solid; font-size:18px; max-width:90vw; text-align:center; }
+  #toast { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) scale(.9); opacity:0;
+    background:var(--primario); color:#fff; padding:16px 22px; border-radius:18px; font-size:22px; font-weight:700;
+    transition:all .3s; pointer-events:none; text-align:center; }
+  #toast.ver { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .ayuda { position:fixed; right:16px; bottom:16px; color:var(--sec); font-size:14px; }
+  @media (max-width: 760px) {
+    #estado { width:auto; right:16px; padding:12px 14px; }
+    #estado .fila:nth-of-type(n+5) { display:none; }
+    #seleccion { top:auto; bottom:150px; left:16px; right:16px; width:auto; }
+    .ayuda { display:none; }
+    button { font-size:15px; padding:10px 12px; flex:0 0 auto; }
+    .etiqueta { font-size:12px; padding:3px 7px; }
+    .etiqueta .nom { display:none; }
+    #controles { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; width:calc(100vw - 32px); }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/gemelo/vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="escena"></div>
+
+<div id="estado" class="panel">
+  <div class="marca">
+    <svg width="34" height="34" viewBox="0 0 100 100"><path d="M47 27 C39 13 25 9 15 15 C3 23 3 42 11 54 C19 66 33 78 47 89 Z" fill="#0F6E6E"/><path d="M53 27 C61 13 75 9 85 15 C97 23 97 42 89 54 C81 66 67 78 53 89 Z" fill="#F2A541"/></svg>
+    <h1>Gemelo digital</h1>
+  </div>
+  <div id="chip" class="chip atencion">Buscando el pastillero…</div>
+  <div class="fila"><span>🕒 Reloj RTC</span><b id="rtc">--:--</b></div>
+  <div class="fila"><span>🔋 Batería</span><b id="bateria">--</b></div>
+  <div class="barra"><div id="barra" style="width:0%"></div></div>
+  <div class="fila"><span>⚡ Energía</span><b id="luz">--</b></div>
+  <div class="fila"><span>📶 Conexión</span><b id="red">--</b></div>
+  <div class="fila"><span>💊 Dispensadas hoy</span><b id="hoy">0</b></div>
+</div>
+
+<div id="seleccion" class="panel">
+  <h2 id="selTitulo">Compartimento</h2>
+  <p id="selMed"></p>
+  <p id="selPast"></p>
+  <p id="selUlt"></p>
+  <button id="btnDispensarSel" class="primario" style="width:100%;margin-top:8px">💊 Dispensar ahora</button>
+</div>
+
+<div id="aviso"></div>
+<div id="toast"></div>
+
+<div id="controles" class="panel">
+  <button id="btnSonido">🔇 Activar sonido</button>
+  <button id="btnCorte" class="ambar">🔌 Cortar luz 20 s</button>
+  <button id="btnLuz">💡 Volver la luz</button>
+  <button id="btnBatBaja">🪫 Batería 15 %</button>
+  <button id="btnBatLlena">🔋 Batería 100 %</button>
+</div>
+<div class="ayuda">Arrastra para girar · rueda para acercar · toca un compartimento</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '/gemelo/vendor/OrbitControls.js';
+import { RoundedBoxGeometry } from '/gemelo/vendor/RoundedBoxGeometry.js';
+
+// ------------------------------------------------------------------ Escena
+const C = { primario:0x0F6E6E, acento:0xF2A541, fondo:0xF4F7F6, texto:0x16263A, borde:0xE3E9E7,
+            verde:0xDDEFEC, alerta:0xD64545, blanco:0xffffff };
+const cont = document.getElementById('escena');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+cont.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(C.fondo);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+// En pantallas angostas (celular) la cámara se aleja para que quepa todo el pastillero
+const vertical = () => innerWidth / innerHeight < 1;
+camera.position.set(vertical() ? 0 : 14, vertical() ? 88 : 34, vertical() ? 80 : 42);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2.5, 1);
+controls.enableDamping = true;
+controls.minDistance = 22; controls.maxDistance = vertical() ? 150 : 90;
+controls.maxPolarAngle = Math.PI * 0.47;
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcfd8d6, 1.6);
+scene.add(hemi);
+const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+sol.position.set(18, 40, 22);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left:-30, right:30, top:30, bottom:-30 });
+scene.add(sol);
+
+const suelo = new THREE.Mesh(new THREE.CircleGeometry(60, 64),
+  new THREE.MeshStandardMaterial({ color:0xE9EFED, roughness:1 }));
+suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true;
+scene.add(suelo);
+
+// ------------------------------------------------------------------ Pastillero
+const W = 30, D = 20, H = 5.4, BASE = 2.0, PARED = 0.6;
+const COLS = 3, FILAS = 2;
+const celdaW = (W - PARED * (COLS + 1)) / COLS;
+const celdaD = (D - PARED * (FILAS + 1)) / FILAS;
+const matCuerpo = new THREE.MeshStandardMaterial({ color:C.blanco, roughness:.45 });
+const matPared = new THREE.MeshStandardMaterial({ color:0xF7FAF9, roughness:.5 });
+const pastillero = new THREE.Group();
+scene.add(pastillero);
+
+const base = new THREE.Mesh(new RoundedBoxGeometry(W, BASE, D, 4, 0.6), matCuerpo);
+base.position.y = BASE / 2; base.castShadow = base.receiveShadow = true;
+pastillero.add(base);
+// Franja turquesa (identidad DOSIA)
+const franja = new THREE.Mesh(new RoundedBoxGeometry(W + 0.1, 0.5, D + 0.1, 2, 0.25),
+  new THREE.MeshStandardMaterial({ color:C.primario, roughness:.4 }));
+franja.position.y = 0.9; // banda lateral (queda bajo el piso de los compartimentos)
+pastillero.add(franja);
+
+function caja(w, h, d, mat, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+  pastillero.add(m); return m;
+}
+const altoPared = H - BASE;
+const yPared = BASE + altoPared / 2;
+// Paredes exteriores e interiores (forman los 6 compartimentos)
+caja(W, altoPared, PARED, matPared, 0, yPared, -D / 2 + PARED / 2);
+caja(W, altoPared, PARED, matPared, 0, yPared, D / 2 - PARED / 2);
+for (let i = 0; i <= COLS; i++) caja(PARED, altoPared, D, matPared, -W / 2 + PARED / 2 + i * (celdaW + PARED), yPared, 0);
+caja(W, altoPared, PARED, matPared, 0, yPared, 0);
+
+// Compartimentos
+const COLORES_PASTILLA = [0xF2A541, 0x0F6E6E, 0xffffff, 0xE8836B, 0x7FB7BE, 0xC9A0DC];
+const compartimentos = [];
+for (let fila = 0; fila < FILAS; fila++) {
+  for (let col = 0; col < COLS; col++) {
+    const numero = fila * COLS + col + 1;
+    const x = -W / 2 + PARED + celdaW / 2 + col * (celdaW + PARED);
+    const z = -D / 2 + PARED + celdaD / 2 + fila * (celdaD + PARED);
+    const matPiso = new THREE.MeshStandardMaterial({ color:C.borde, roughness:.8, emissive:0x000000 });
+    const piso = new THREE.Mesh(new THREE.BoxGeometry(celdaW, 0.12, celdaD), matPiso);
+    piso.position.set(x, BASE + 0.06, z); piso.receiveShadow = true;
+    piso.userData.numero = numero;
+    pastillero.add(piso);
+
+    // Tapa transparente con bisagra atrás
+    const bisagra = new THREE.Group();
+    bisagra.position.set(x, H + 0.08, z - celdaD / 2);
+    const tapa = new THREE.Mesh(new THREE.BoxGeometry(celdaW + 0.4, 0.16, celdaD + 0.4),
+      new THREE.MeshPhysicalMaterial({ color:0x9fd3cf, transparent:true, opacity:.35, roughness:.1, transmission:.2 }));
+    tapa.position.z = celdaD / 2;
+    tapa.userData.numero = numero;
+    bisagra.add(tapa);
+    pastillero.add(bisagra);
+
+    const pastillas = new THREE.Group();
+    pastillero.add(pastillas);
+
+    // Marco de selección
+    const marco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(celdaW + 0.2, altoPared + 0.3, celdaD + 0.2)),
+      new THREE.LineBasicMaterial({ color:C.acento }));
+    marco.position.set(x, yPared + 0.15, z); marco.visible = false;
+    pastillero.add(marco);
+
+    const etiqueta = document.createElement('div');
+    etiqueta.className = 'etiqueta vacio';
+    document.body.appendChild(etiqueta);
+
+    compartimentos.push({ numero, x, z, piso, matPiso, bisagra, tapa, pastillas, marco, etiqueta,
+      datos:null, abriendo:0, brillo:0, ultimaVista:undefined });
+  }
+}
+
+// Pastilla (cápsula de dos colores)
+const geoCaps = new THREE.CapsuleGeometry(0.42, 1.0, 6, 12);
+function crearPastilla(color) {
+  const g = new THREE.Group();
+  const m1 = new THREE.Mesh(geoCaps, new THREE.MeshStandardMaterial({ color, roughness:.35 }));
+  m1.rotation.z = Math.PI / 2; m1.castShadow = true;
+  const mitad = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.7, 12),
+    new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.35 }));
+  mitad.rotation.z = Math.PI / 2; mitad.position.x = 0.45;
+  g.add(m1, mitad);
+  return g;
+}
+function dibujarPastillas(c) {
+  c.pastillas.clear();
+  const n = c.datos?.medicamento_id ? Math.min(8, Math.ceil(c.datos.pastillas / 4)) : 0;
+  const color = COLORES_PASTILLA[(c.numero - 1) % COLORES_PASTILLA.length];
+  for (let i = 0; i < n; i++) {
+    const p = crearPastilla(color);
+    const cx = (i % 4) - 1.5, cz = Math.floor(i / 4) - 0.5;
+    p.position.set(c.x + cx * 2.0, BASE + 0.55, c.z + cz * 3.0);
+    p.rotation.y = ((i * 37 + c.numero * 13) % 60 - 30) * Math.PI / 180;
+    c.pastillas.add(p);
+  }
+}
+
+// Panel frontal: pantalla con la hora del RTC + LEDs
+const lienzo = document.createElement('canvas'); lienzo.width = 512; lienzo.height = 200;
+const ctx = lienzo.getContext('2d');
+const texPantalla = new THREE.CanvasTexture(lienzo);
+texPantalla.colorSpace = THREE.SRGBColorSpace;
+const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.5),
+  new THREE.MeshBasicMaterial({ map:texPantalla }));
+pantalla.position.set(-8, 3.0, D / 2 + 0.08);
+pastillero.add(pantalla);
+const marcoPantalla = new THREE.Mesh(new RoundedBoxGeometry(9.8, 4.2, 0.3, 2, 0.15),
+  new THREE.MeshStandardMaterial({ color:C.texto, roughness:.6 }));
+marcoPantalla.position.set(-8, 3.0, D / 2 - 0.12);
+pastillero.add(marcoPantalla);
+
+function led(x, color) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16),
+    new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:1.2 }));
+  m.position.set(x, 3.6, D / 2 + 0.15); pastillero.add(m); return m;
+}
+const ledLuz = led(-1.6, 0x2fbf71);
+const ledRed = led(0.2, C.primario);
+const ledAlarma = led(2.0, C.acento);
+ledAlarma.material.emissiveIntensity = 0.05;
+
+// Bandeja de salida (donde caen las pastillas dispensadas)
+const bandeja = new THREE.Mesh(new RoundedBoxGeometry(10, 1.2, 4.4, 3, 0.4),
+  new THREE.MeshStandardMaterial({ color:C.verde, roughness:.6 }));
+bandeja.position.set(8, 0.6, D / 2 + 2.1); bandeja.castShadow = bandeja.receiveShadow = true;
+pastillero.add(bandeja);
+const enBandeja = new THREE.Group(); pastillero.add(enBandeja);
+
+// Onda del zumbador
+const onda = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 8, 48),
+  new THREE.MeshBasicMaterial({ color:C.acento, transparent:true, opacity:0 }));
+onda.position.copy(ledAlarma.position); pastillero.add(onda);
+
+function dibujarPantalla(estado) {
+  ctx.fillStyle = '#16263A'; ctx.fillRect(0, 0, 512, 200);
+  const sinRed = !estado || !estado.conectado;
+  ctx.fillStyle = '#7FE0C4';
+  ctx.font = '800 96px Nunito, sans-serif';
+  const hora = estado?.rtc ? estado.rtc.slice(11, 16) : '--:--';
+  ctx.fillText(hora, 28, 112);
+  ctx.font = '700 30px "Atkinson Hyperlegible", sans-serif';
+  ctx.fillStyle = sinRed ? '#F2A541' : '#DDEFEC';
+  ctx.fillText(sinRed ? 'SIN RED · BATERÍA + RTC' : (estado.con_luz ? 'CON LUZ · EN LÍNEA' : 'SIN LUZ · BATERÍA'), 28, 168);
+  // batería
+  const b = estado?.bateria ?? 0;
+  ctx.strokeStyle = '#DDEFEC'; ctx.lineWidth = 4; ctx.strokeRect(380, 40, 100, 44); ctx.fillRect(482, 52, 8, 20);
+  ctx.fillStyle = b < 20 ? '#D64545' : '#7FE0C4'; ctx.fillRect(386, 46, 88 * b / 100, 32);
+  texPantalla.needsUpdate = true;
+}
+dibujarPantalla(null);
+
+// ------------------------------------------------------------------ Animaciones
+const animaciones = [];
+function animar(duracion, paso, fin) { animaciones.push({ t0:performance.now(), duracion, paso, fin }); }
+
+function dispensar(c) {
+  c.brillo = 1;
+  // abrir tapa
+  animar(2200, (t) => { c.bisagra.rotation.x = -1.7 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * (t < .75 ? 1 : (1 - t) / .25); },
+    () => { c.bisagra.rotation.x = 0; });
+  // la pastilla sale volando a la bandeja
+  const p = crearPastilla(COLORES_PASTILLA[(c.numero - 1) % COLORES_PASTILLA.length]);
+  const a = new THREE.Vector3(c.x, BASE + 0.6, c.z);
+  const destino = new THREE.Vector3(5.5 + (enBandeja.children.length % 4) * 1.8, 1.6, D / 2 + 2.1);
+  const medio = new THREE.Vector3((a.x + destino.x) / 2, 12, (a.z + destino.z) / 2);
+  p.position.copy(a); pastillero.add(p);
+  animar(1400, (t) => {
+    const e = t < .25 ? 0 : (t - .25) / .75;
+    const u = 1 - e;
+    p.position.set(u*u*a.x + 2*u*e*medio.x + e*e*destino.x, u*u*a.y + 2*u*e*medio.y + e*e*destino.y,
+                   u*u*a.z + 2*u*e*medio.z + e*e*destino.z);
+    p.rotation.x += 0.2;
+  }, () => {
+    p.rotation.set(0, Math.random(), 0);
+    pastillero.remove(p); enBandeja.add(p);
+    while (enBandeja.children.length > 4) enBandeja.remove(enBandeja.children[0]);
+  });
+  // zumbador
+  animar(2400, (t) => {
+    const s = 1 + (t * 3 % 1) * 4;
+    onda.scale.set(s, s, s); onda.material.opacity = 1 - (t * 3 % 1);
+    ledAlarma.material.emissiveIntensity = Math.sin(t * 30) > 0 ? 2 : 0.1;
+  }, () => { onda.material.opacity = 0; ledAlarma.material.emissiveIntensity = 0.05; });
+  pitar();
+  toast(`💊 Compartimento ${c.numero}: ${c.datos?.medicamento ?? ''}`);
+}
+
+// ------------------------------------------------------------------ Sonido (zumbador)
+let audio = null;
+document.getElementById('btnSonido').onclick = (e) => {
+  if (!audio) { audio = new AudioContext(); e.target.textContent = '🔊 Sonido activado'; pitar(); }
+};
+function pitar() {
+  if (!audio) return;
+  [880, 1047, 1319].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; o.type = 'sine';
+    const t = audio.currentTime + i * 0.22;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.22);
+  });
+}
+
+function toast(texto) {
+  const el = document.getElementById('toast');
+  el.textContent = texto; el.classList.add('ver');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('ver'), 2200);
+}
+
+// ------------------------------------------------------------------ Datos en vivo
+let estado = null, primeraCarga = true, servidorOk = true;
+async function actualizar() {
+  try {
+    const r = await fetch('/pastillero/estado', { cache:'no-store' });
+    estado = await r.json(); servidorOk = true;
+  } catch { servidorOk = false; }
+  pintarEstado();
+}
+function pintarEstado() {
+  const aviso = document.getElementById('aviso');
+  if (!servidorOk) {
+    aviso.style.display = 'block'; aviso.className = 'problema'; aviso.style.borderColor = '#D64545';
+    aviso.textContent = 'No hay conexión con el servidor DOSIA (backend).';
+  } else if (estado && estado.rtc && !estado.conectado) {
+    aviso.style.display = 'block'; aviso.className = 'atencion'; aviso.style.borderColor = '#F2A541';
+    aviso.textContent = '🔌 El pastillero está sin conexión: sigue dispensando con batería y RTC. Los eventos se enviarán al volver.';
+  } else aviso.style.display = 'none';
+
+  if (!estado) return;
+  const chip = document.getElementById('chip');
+  const sinDatos = !estado.rtc;
+  const nivel = sinDatos ? 'atencion' : estado.nivel;
+  chip.className = 'chip ' + nivel;
+  chip.textContent = sinDatos ? 'Buscando el pastillero…'
+    : !estado.conectado ? '⚠️ El pastillero no responde'
+    : nivel === 'ok' ? '✓ Todo está bien' : '⚠️ Revisa el pastillero';
+  document.getElementById('rtc').textContent = estado.rtc ? estado.rtc.slice(11, 16) : '--:--';
+  document.getElementById('bateria').textContent = `${estado.bateria} % · ${estado.dias_bateria} días`;
+  const barra = document.getElementById('barra');
+  barra.style.width = estado.bateria + '%';
+  barra.style.background = estado.bateria < 20 ? '#D64545' : '#0F6E6E';
+  document.getElementById('luz').textContent = estado.con_luz ? 'Con luz' : 'Sin luz (batería)';
+  document.getElementById('red').textContent = estado.conectado ? 'En línea' : 'Sin conexión';
+  document.getElementById('hoy').textContent = estado.dispensaciones_hoy.length;
+
+  ledLuz.material.color.setHex(estado.con_luz ? 0x2fbf71 : C.acento);
+  ledLuz.material.emissive.setHex(estado.con_luz ? 0x2fbf71 : C.acento);
+  const colorRed = estado.conectado ? C.primario : C.alerta;
+  ledRed.material.color.setHex(colorRed); ledRed.material.emissive.setHex(colorRed);
+  hemi.intensity = estado.conectado && estado.con_luz ? 1.6 : 0.9;
+  dibujarPantalla(estado);
+
+  for (const c of compartimentos) {
+    const d = estado.compartimentos.find((x) => x.numero === c.numero) ?? null;
+    const cambioPastillas = (d?.pastillas ?? -1) !== (c.datos?.pastillas ?? -1) || d?.medicamento_id !== c.datos?.medicamento_id;
+    const nuevaDispensacion = !primeraCarga && d?.ultima_dispensacion && d.ultima_dispensacion !== c.ultimaVista;
+    c.datos = d;
+    if (d) c.ultimaVista = d.ultima_dispensacion;
+    if (cambioPastillas) dibujarPastillas(c);
+    if (nuevaDispensacion) dispensar(c);
+    const vacio = !d?.medicamento_id;
+    c.matPiso.color.setHex(vacio ? C.borde : C.verde);
+    c.etiqueta.className = 'etiqueta' + (vacio ? ' vacio' : '') + (!vacio && d.pastillas <= 3 ? ' pocas' : '');
+    c.etiqueta.innerHTML = `<span class="n">${c.numero}</span>` +
+      (vacio ? 'Vacío' : `<span class="nom">${d.medicamento} · </span>${d.pastillas} 💊`);
+  }
+  primeraCarga = false;
+  pintarSeleccion();
+}
+setInterval(actualizar, 1500);
+actualizar();
+
+// ------------------------------------------------------------------ Selección y comandos
+let seleccionado = null;
+const ray = new THREE.Raycaster(), puntero = new THREE.Vector2();
+let abajo = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 6) return; // fue un arrastre
+  puntero.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(puntero, camera);
+  const objetivos = compartimentos.flatMap((c) => [c.piso, c.tapa]);
+  const hit = ray.intersectObjects(objetivos)[0];
+  seleccionado = hit ? compartimentos.find((c) => c.numero === hit.object.userData.numero) : null;
+  compartimentos.forEach((c) => (c.marco.visible = c === seleccionado));
+  pintarSeleccion();
+});
+function pintarSeleccion() {
+  const panel = document.getElementById('seleccion');
+  if (!seleccionado) { panel.style.display = 'none'; return; }
+  const d = seleccionado.datos;
+  panel.style.display = 'block';
+  document.getElementById('selTitulo').textContent = `Compartimento ${seleccionado.numero}`;
+  document.getElementById('selMed').textContent = d?.medicamento ?? 'Vacío';
+  document.getElementById('selPast').textContent = d?.medicamento_id ? `Quedan ${d.pastillas} pastillas` : 'Sin medicamento asignado';
+  document.getElementById('selUlt').textContent = d?.ultima_dispensacion
+    ? `Última dosis: ${d.ultima_dispensacion.slice(11, 16)}` : 'Aún no dispensa hoy';
+  document.getElementById('btnDispensarSel').disabled = !d?.medicamento_id || !estado?.conectado;
+}
+
+async function comando(accion, valor) {
+  try {
+    const r = await fetch('/pastillero/comando', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ accion, valor }) });
+    if (!r.ok) throw new Error();
+  } catch { toast('No se pudo enviar el comando'); }
+}
+document.getElementById('btnDispensarSel').onclick = () => seleccionado && comando('dispensar', seleccionado.numero);
+document.getElementById('btnCorte').onclick = () => { comando('cortar_luz', 20); toast('🔌 Se fue la luz por 20 s'); };
+document.getElementById('btnLuz').onclick = () => comando('volver_luz');
+document.getElementById('btnBatBaja').onclick = () => comando('bateria', 15);
+document.getElementById('btnBatLlena').onclick = () => comando('bateria', 100);
+
+// ------------------------------------------------------------------ Bucle de dibujo
+const v = new THREE.Vector3();
+function bucle(ahora) {
+  for (let i = animaciones.length - 1; i >= 0; i--) {
+    const a = animaciones[i];
+    const t = Math.min(1, (ahora - a.t0) / a.duracion);
+    a.paso(t);
+    if (t >= 1) { a.fin?.(); animaciones.splice(i, 1); }
+  }
+  for (const c of compartimentos) {
+    if (c.brillo > 0) { c.brillo = Math.max(0, c.brillo - 0.008); }
+    c.matPiso.emissive.setHex(C.acento); c.matPiso.emissiveIntensity = c.brillo * 0.8;
+    // etiquetas HTML sobre cada compartimento
+    v.set(c.x, H + 1.2, c.z).project(camera);
+    const visible = v.z < 1;
+    c.etiqueta.style.display = visible ? 'flex' : 'none';
+    c.etiqueta.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+    c.etiqueta.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  }
+  if (estado && !estado.conectado) ledRed.material.emissiveIntensity = Math.sin(ahora / 200) > 0 ? 1.5 : 0.1;
+  else ledRed.material.emissiveIntensity = 1.2;
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  controls.maxDistance = vertical() ? 150 : 90;
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

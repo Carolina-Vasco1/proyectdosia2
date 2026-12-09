@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from app.container import container
 from app.domain.medicamentos.entities import ReglaDeNegocioError
 from app.presentation.api.routers import router
+from app.presentation.web import rutas as web
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -42,3 +43,4 @@ async def regla_handler(_: Request, exc: ReglaDeNegocioError):
 
 
 app.include_router(router)
+web.registrar(app)  # visor 3D: http://localhost:8000/gemelo

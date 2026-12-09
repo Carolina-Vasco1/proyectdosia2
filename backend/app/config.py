@@ -11,7 +11,8 @@ load_dotenv()
 
 
 class Settings:
-    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip()
+    # Se quita "/rest/v1" si se copió la URL de "Data API" (la librería ya lo agrega)
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip().removesuffix("/").removesuffix("/rest/v1")
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "").strip()
 
     GOOGLE_API_KEY: str = os.getenv("GOOGLE_API_KEY", "").strip()

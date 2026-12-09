@@ -21,6 +21,7 @@ import { PastilleroScreen } from './src/presentation/screens/PastilleroScreen';
 import { PreguntarScreen } from './src/presentation/screens/PreguntarScreen';
 import { colores } from './src/presentation/theme';
 
+
 export default function App() {
   const [fuentesListas] = useFonts({
     Nunito_700Bold, Nunito_800ExtraBold, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold,
@@ -73,6 +74,7 @@ export default function App() {
           {pestana === 'hoy' && <HoyScreen onAbrirMedicamentos={abrirGestion} />}
           {pestana === 'pastillero' && <PastilleroScreen onAbrirMedicamentos={abrirGestion} />}
           {pestana === 'preguntar' && <PreguntarScreen />}
+          
         </View>
         <BarraPestanas activa={pestana} onCambiar={setPestana} />
       </View>

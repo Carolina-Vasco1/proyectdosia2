@@ -13,11 +13,10 @@ from fastapi.staticfiles import StaticFiles
 CARPETA = Path(__file__).resolve().parent
 router = APIRouter()
 
-
+"""Devuelve el visor 3D del gemelo digital (Three.js)."""
 @router.get("/gemelo", include_in_schema=False)
 def visor_3d():
     return FileResponse(CARPETA / "gemelo3d.html", media_type="text/html")
-
 
 def registrar(app: FastAPI) -> None:
     # Three.js va incluido en el proyecto: el visor funciona aunque no haya internet

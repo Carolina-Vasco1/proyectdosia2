@@ -20,6 +20,7 @@ from application.simulador import Simulador
 from domain.pastillero import Pastillero
 from domain.rtc import RelojRTC
 from infrastructure.mqtt_adapter import MqttPublicador
+from infrastructure.zumbador import sonar_zumbador
 from presentation.consola import dibujar, iniciar_consola
 
 
@@ -46,6 +47,7 @@ def main() -> None:
     mqtt.on_programacion = sim.aplicar_programacion
     mqtt.on_comando = sim.ejecutar_comando
     mqtt.on_reconexion = sim.vaciar_cola
+    sim.on_alarma = lambda _evento: sonar_zumbador()
 
     print("🩺 DOSIA · Gemelo digital del pastillero")
     print("   «Tu tratamiento sigue, aunque se vaya la luz»")

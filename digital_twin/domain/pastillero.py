@@ -62,6 +62,7 @@ class Pastillero:
         self.compartimentos = nuevos
 
     # ---------- Reglas de dispensación ----------
+    """devuelve los compartimentos cuyo horario coincide con la hora del RTC y que aún no se dispensaron hoy """
     def dosis_que_tocan(self, momento: datetime) -> list[tuple[Compartimento, str]]:
         hhmm = momento.strftime("%H:%M")
         fecha = momento.date().isoformat()
@@ -69,7 +70,7 @@ class Pastillero:
             (c, hhmm) for c in self.compartimentos.values()
             if c.medicamento_id and hhmm in c.horarios and f"{fecha}|{c.numero}|{hhmm}" not in self._dispensadas
         ]
-
+    """valida que no esté vacío y que haya pastillas suficientes"""
     def dispensar(self, numero: int, horario: str, momento: datetime) -> dict:
         c = self.compartimentos[numero]
         if not c.medicamento_id:

@@ -39,6 +39,7 @@ class Simulador:
         self._ultimo_estado = 0.0
         self._lock = threading.RLock()
         self.on_mensaje = lambda texto: print(texto, flush=True)
+        self.on_alarma = lambda evento: None   # zumbador del pastillero
 
     # ---------- bucle principal (1 vez por segundo real) ----------
     def tick(self) -> None:
@@ -77,6 +78,8 @@ class Simulador:
         self.on_mensaje(
             f"💊 [{momento:%H:%M}] Dispensado compartimento {numero}: {evento['medicamento']} ({modo})"
         )
+        self.on_mensaje("🔔 ¡Bip, bip! Alarma del pastillero: es hora de tomar la pastilla")
+        self.on_alarma(evento)
         self._enviar_o_encolar(evento)
 
     def _enviar_o_encolar(self, evento: dict) -> None:

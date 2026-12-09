@@ -11,7 +11,7 @@ export class AlarmaSonora implements Alarma {
 
   async sonar(): Promise<void> {
     try {
-      // Suena aunque el iPhone esté en modo silencio
+      // Suena aunque  esté en modo silencio
       await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true });
       if (!this.reproductor) {
         this.reproductor = createAudioPlayer(require('../../../assets/alarma.wav'));

@@ -7,7 +7,7 @@ create extension if not exists vector;
 
 -- ---------- Dominio MEDICAMENTOS ----------
 create table if not exists medicamentos (
-  id        uuid primary key default gen_random_uuid(),
+  id             uuid primary key,
   nombre         text not null,
   dosis          text not null,
   cantidad       int  not null default 1 check (cantidad between 1 and 10),
@@ -52,7 +52,7 @@ create table if not exists pastillero_estado (
 -- ---------- Dominio ASISTENTE (RAG con pgvector) ----------
 -- gemini-embedding-001 genera vectores de 3072 dimensiones
 create table if not exists documentos (
-  id        uuid primary key,
+  id        uuid primary key default gen_random_uuid(),
   content   text,
   metadata  jsonb,
   embedding vector(3072)
@@ -82,3 +82,9 @@ alter table tomas             disable row level security;
 alter table dispensaciones    disable row level security;
 alter table pastillero_estado disable row level security;
 alter table documentos        disable row level security;
+
+-- Permisos para la clave service_role (en proyectos nuevos de Supabase no se dan solos)
+grant usage on schema public to service_role;
+grant all on all tables    in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;

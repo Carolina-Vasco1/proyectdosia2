@@ -1,12 +1,11 @@
 // ORGANISMO: barra de pestañas inferior (Hoy · Pastillero · Preguntar).
-import { Mic, Pill, Sun } from 'lucide-react-native';
+import {Mic, Pill, Sun } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colores, tipo } from '../theme';
 
 export type Pestana = 'hoy' | 'pastillero' | 'preguntar';
-
 const PESTANAS = [
   { id: 'hoy' as const, texto: 'Hoy', Icono: Sun },
   { id: 'pastillero' as const, texto: 'Pastillero', Icono: Pill },

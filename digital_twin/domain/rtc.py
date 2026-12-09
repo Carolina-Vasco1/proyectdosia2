@@ -1,4 +1,4 @@
-"""Simulación de un reloj RTC (Real Time Clock), como el módulo DS3231.
+"""Simulación de un reloj RTC (Real Time Clock).
 
 Un RTC real tiene su propia pila: sigue contando la hora aunque se vaya la luz
 o no haya internet. Por eso el pastillero puede dispensar a tiempo sin red.

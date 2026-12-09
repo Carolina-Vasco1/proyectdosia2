@@ -119,6 +119,7 @@ export function claveDosis(d: DosisDelDia, fecha: string): string {
   return `${fecha}|${d.medicamento.id}|${d.horario}`;
 }
 
+
 export function tomasPendientes(dosis: DosisDelDia[]): number {
   return dosis.filter((d) => !d.toma).length;
 }

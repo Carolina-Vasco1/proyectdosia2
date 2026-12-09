@@ -149,6 +149,14 @@ Comandos de la consola: `estado`, `d <n>`, `h <HH:MM>`, `v <factor>`, `b <0-100>
 
 ---
 
+### Visor 3D del gemelo digital
+
+Con el backend encendido abre **http://localhost:8000/gemelo** (en el celular: `http://<IP-de-la-PC>:8000/gemelo`, o el botón **«Ver pastillero en 3D»** de la pantalla Pastillero).
+
+- Modelo 3D del pastillero (Three.js, incluido en `backend/app/presentation/web/vendor`, funciona sin internet) con sus 6 compartimentos, pastillas, tapas, pantalla con la hora del RTC, LEDs de luz/red/alarma y bandeja de salida.
+- Se actualiza en vivo cada 1,5 s desde `/pastillero/estado`: al dispensar se abre la tapa, la pastilla cae a la bandeja y suena el zumbador (pulsa «Activar sonido»).
+- Toca un compartimento para ver su información y **dispensarlo**; los botones envían comandos al gemelo (cortar la luz, batería baja…).
+
 ## Etapa 4 · App móvil
 
 Pantallas fieles al prototipo de Figma (*Dosia – App Pastillero Inteligente*):
@@ -168,6 +176,12 @@ Sistema de diseño (`src/presentation/theme.ts`): turquesa `#0F6E6E`, azul oscur
 > El botón del micrófono abre el teclado: usa el **micrófono del teclado** del teléfono (dictado) para preguntar con la voz sin agregar otra tecnología.
 
 ---
+
+### Alarma de la toma
+
+- **En la app:** a la hora de la pastilla (o apenas el pastillero dispensa) aparece una pantalla completa **«¡Es hora de tu pastilla!»** con sonido en bucle (`assets/alarma.wav`, `expo-audio`) y vibración. Se apaga con **«Ya la tomé»** (registra la toma) o **«Recordar en 10 minutos»**. Suena durante la primera hora mientras no se confirme.
+- **Con la app cerrada:** suena la notificación diaria del canal *Alarma de pastillas* (Android, prioridad máxima, atraviesa «No molestar»).
+- **En el gemelo:** el pastillero pita con su zumbador simulado al dispensar (`infrastructure/zumbador.py`).
 
 ## Etapa 5 · Integración MQTT y RAG
 
